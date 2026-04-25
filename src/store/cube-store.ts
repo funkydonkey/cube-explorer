@@ -61,13 +61,13 @@ export const useCubeStore = create<CubeStore>((set) => ({
   setSelectedCell: (cell) => set({ selectedCell: cell }),
 
   activeScenario: 'actual',
-  setActiveScenario: (scenario) => set({ activeScenario: scenario }),
+  setActiveScenario: (scenario) => set({ activeScenario: scenario, selectedCell: null }),
 
   activeVersion: 'v1',
-  setActiveVersion: (version) => set({ activeVersion: version }),
+  setActiveVersion: (version) => set({ activeVersion: version, selectedCell: null }),
 
   activeDepartment: 'sales',
-  setActiveDepartment: (department) => set({ activeDepartment: department }),
+  setActiveDepartment: (department) => set({ activeDepartment: department, selectedCell: null }),
 
   sliceFilter: null,
   setSliceFilter: (filter) => set({ sliceFilter: filter }),
