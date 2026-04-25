@@ -25,6 +25,16 @@ export function InfoPanel() {
     return dim?.members.find((m) => m.id === id)?.label || id;
   };
 
+  const getVersionLabel = (id: string) => {
+    const dim = sampleCube.dimensions.find((d) => d.name === 'Version');
+    return dim?.members.find((m) => m.id === id)?.label || id;
+  };
+
+  const getDepartmentLabel = (id: string) => {
+    const dim = sampleCube.dimensions.find((d) => d.name === 'Department');
+    return dim?.members.find((m) => m.id === id)?.label || id;
+  };
+
   return (
     <div className="w-96 bg-white border-l border-slate-200 overflow-y-auto">
       <div className="p-6">
@@ -66,6 +76,18 @@ export function InfoPanel() {
                     {getScenarioLabel(selectedCell.address.scenario)}
                   </span>
                 </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Version:</span>
+                  <span className="font-medium text-slate-900">
+                    {getVersionLabel(selectedCell.address.version)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Department:</span>
+                  <span className="font-medium text-slate-900">
+                    {getDepartmentLabel(selectedCell.address.department)}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -75,9 +97,9 @@ export function InfoPanel() {
                 💡 How This Works
               </h3>
               <p className="text-sm text-blue-800">
-                This value sits at the intersection of <strong>four dimensions</strong>.
+                This value sits at the intersection of <strong>six dimensions</strong>.
                 The system finds it by looking up the combination of Account, Entity,
-                Time, and Scenario—like a 4D spreadsheet cell.
+                Time, Scenario, Version, and Department—like a 6D data structure.
               </p>
             </div>
 
@@ -133,11 +155,11 @@ export function InfoPanel() {
             <div className="space-y-3">
               <ConceptCard
                 title="What is a Data Cube?"
-                content="A multidimensional data structure. Instead of just rows and columns like a spreadsheet, you have multiple dimensions (Account, Entity, Time, Scenario). Each cell sits at the intersection of ALL dimensions."
+                content="A multidimensional data structure. Instead of just rows and columns like a spreadsheet, you have multiple dimensions (Account, Entity, Time, Scenario, Version, Department). Each cell sits at the intersection of ALL dimensions."
               />
               <ConceptCard
                 title="What are Dimensions?"
-                content="Dimensions are the ways you categorize data. In finance: what account, which entity, what time period, and which scenario. Systems like OneStream let you have 10+ dimensions."
+                content="Dimensions are the ways you categorize data. In finance: what account, which entity, what time period, which scenario, which version, and which department. Real CPM systems like OneStream can have 10+ dimensions."
               />
             </div>
           </div>

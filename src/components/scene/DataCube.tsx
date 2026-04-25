@@ -8,10 +8,19 @@ import { AxisLabels } from './AxisLabels';
 
 export function DataCube() {
   const activeScenario = useCubeStore((state) => state.activeScenario);
+  const activeVersion = useCubeStore((state) => state.activeVersion);
+  const activeDepartment = useCubeStore((state) => state.activeDepartment);
   const sliceFilter = useCubeStore((state) => state.sliceFilter);
+  const expansionFactor = useCubeStore((state) => state.expansionFactor);
 
-  // Get filtered cells based on scenario and slice
-  const visibleCells = useSlice(sampleCube.cells, activeScenario, sliceFilter);
+  // Get filtered cells based on scenario, version, department and slice
+  const visibleCells = useSlice(
+    sampleCube.cells,
+    activeScenario,
+    activeVersion,
+    activeDepartment,
+    sliceFilter
+  );
 
   // Get dimensions for axis calculations
   const accountDim = sampleCube.dimensions.find((d) => d.name === 'Account')!;
@@ -25,22 +34,32 @@ export function DataCube() {
 
   // Map cells to 3D positions
   const cellsWithPositions = useMemo(() => {
+    // Calculate center points for explosion
+    const centerX = ((timeDim.members.length - 1) * spacing) / 2;
+    const centerY = ((accountDim.members.length - 1) * spacing) / 2;
+    const centerZ = ((entityDim.members.length - 1) * spacing) / 2;
+
     return visibleCells.map((cell) => {
       const accountIndex = getDimensionMemberIndex(accountDim, cell.address.account);
       const entityIndex = getDimensionMemberIndex(entityDim, cell.address.entity);
       const timeIndex = getDimensionMemberIndex(timeDim, cell.address.time);
 
-      // Position: X = time, Y = account, Z = entity
+      // Base position: X = time, Y = account, Z = entity
       const x = timeIndex * spacing;
       const y = accountIndex * spacing;
       const z = entityIndex * spacing;
 
+      // Apply explosion factor from center
+      const expandedX = centerX + (x - centerX) * expansionFactor;
+      const expandedY = centerY + (y - centerY) * expansionFactor;
+      const expandedZ = centerZ + (z - centerZ) * expansionFactor;
+
       return {
         cell,
-        position: [x, y, z] as [number, number, number],
+        position: [expandedX, expandedY, expandedZ] as [number, number, number],
       };
     });
-  }, [visibleCells, accountDim, entityDim, timeDim, spacing]);
+  }, [visibleCells, accountDim, entityDim, timeDim, spacing, expansionFactor]);
 
   // Calculate cube dimensions for centering
   const xExtent = (timeDim.members.length - 1) * spacing;
@@ -58,7 +77,7 @@ export function DataCube() {
       {/* Render all cells */}
       {cellsWithPositions.map(({ cell, position }) => (
         <CubeCell
-          key={`${cell.address.account}-${cell.address.entity}-${cell.address.time}`}
+          key={`${cell.address.account}-${cell.address.entity}-${cell.address.time}-${cell.address.scenario}-${cell.address.version}-${cell.address.department}`}
           cell={cell}
           position={position}
           size={cellSize}

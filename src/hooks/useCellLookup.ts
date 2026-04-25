@@ -21,5 +21,5 @@ export function useCellLookup(cells: CellValue[]) {
 }
 
 function getCellKey(address: CellAddress): string {
-  return `${address.account}|${address.entity}|${address.time}|${address.scenario}`;
+  return `${address.account}|${address.entity}|${address.time}|${address.scenario}|${address.version}|${address.department}`;
 }

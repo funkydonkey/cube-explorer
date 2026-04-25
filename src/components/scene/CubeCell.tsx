@@ -38,11 +38,12 @@ export function CubeCell({ cell, position, size }: CubeCellProps) {
   )!;
   const baseColor = accountMember.color;
 
-  // Animate scale on hover/select
-  const { scale, opacity } = useSpring({
+  // Animate scale, opacity, and position
+  const { scale, opacity, animatedPosition } = useSpring({
     scale: hovered || isSelected ? 1.15 : isCrossHighlighted ? 1.05 : 1,
     opacity: isCrossHighlighted && !hovered ? 0.7 : 1,
-    config: { tension: 300, friction: 20 },
+    animatedPosition: position,
+    config: { tension: 200, friction: 26 },
   });
 
   const handlePointerOver = (e: any) => {
@@ -66,7 +67,7 @@ export function CubeCell({ cell, position, size }: CubeCellProps) {
   return (
     <animated.mesh
       ref={meshRef}
-      position={position}
+      position={animatedPosition}
       scale={scale}
       onClick={handleClick}
       onPointerOver={handlePointerOver}

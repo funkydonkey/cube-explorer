@@ -2,7 +2,7 @@ import type { CubeDefinition, CellValue } from './cube';
 import { formatCurrency } from './cube';
 
 // Sample data for finance cube
-// 4 accounts × 3 entities × 4 time periods × 2 scenarios = 96 cells
+// 4 accounts × 3 entities × 4 time periods × 2 scenarios × 3 versions × 2 departments = 864 cells
 
 export const sampleCube: CubeDefinition = {
   dimensions: [
@@ -104,6 +104,46 @@ export const sampleCube: CubeDefinition = {
         },
       ],
     },
+    {
+      name: 'Version',
+      members: [
+        {
+          id: 'v1',
+          label: 'Version 1',
+          description: 'Initial forecast submitted in January',
+          color: '#ec4899', // pink
+        },
+        {
+          id: 'v2',
+          label: 'Version 2',
+          description: 'Mid-year reforecast with updated assumptions',
+          color: '#f472b6', // lighter pink
+        },
+        {
+          id: 'v3',
+          label: 'Final',
+          description: 'Final approved version for the year',
+          color: '#be185d', // dark pink
+        },
+      ],
+    },
+    {
+      name: 'Department',
+      members: [
+        {
+          id: 'sales',
+          label: 'Sales',
+          description: 'Sales department revenue and costs',
+          color: '#14b8a6', // teal
+        },
+        {
+          id: 'ops',
+          label: 'Operations',
+          description: 'Operations department costs and efficiency',
+          color: '#5eead4', // lighter teal
+        },
+      ],
+    },
   ],
   cells: generateSampleCells(),
 };
@@ -122,65 +162,82 @@ function generateSampleCells(): CellValue[] {
   const entities = ['na', 'eu', 'apac'] as const;
   const periods = ['q1', 'q2', 'q3', 'q4'] as const;
   const scenarios = ['actual', 'budget'];
+  const versions = ['v1', 'v2', 'v3'];
+  const departments = ['sales', 'ops'];
 
   for (const account of accounts) {
     for (const entity of entities) {
       for (const period of periods) {
         for (const scenario of scenarios) {
-          const revenue = baseRevenue[entity][period];
+          for (const version of versions) {
+            for (const department of departments) {
+              const revenue = baseRevenue[entity][period];
 
-          let value: number;
+              // Apply version multiplier (v1: base, v2: +3%, v3: +5%)
+              const versionMultiplier = version === 'v1' ? 1.0 : version === 'v2' ? 1.03 : 1.05;
 
-          // Calculate value based on account type
-          switch (account) {
-            case 'revenue':
-              value = revenue;
-              // Budget is typically 5-10% higher than actual
-              if (scenario === 'budget') {
-                value = Math.round(value * 1.07);
+              // Apply department multiplier (sales: 60%, ops: 40% of total)
+              const deptMultiplier = department === 'sales' ? 0.6 : 0.4;
+
+              let value: number;
+
+              // Calculate value based on account type
+              switch (account) {
+                case 'revenue':
+                  value = revenue * versionMultiplier * deptMultiplier;
+                  // Budget is typically 5-10% higher than actual
+                  if (scenario === 'budget') {
+                    value = Math.round(value * 1.07);
+                  }
+                  break;
+                case 'cogs':
+                  // COGS is typically 40-50% of revenue
+                  value = Math.round(revenue * versionMultiplier * deptMultiplier * 0.45);
+                  if (scenario === 'budget') {
+                    value = Math.round(value * 0.95); // Budget aims for lower COGS
+                  }
+                  break;
+                case 'opex':
+                  // OpEx is typically 25-35% of revenue
+                  value = Math.round(revenue * versionMultiplier * deptMultiplier * 0.30);
+                  if (scenario === 'budget') {
+                    value = Math.round(value * 0.92); // Budget aims for lower OpEx
+                  }
+                  break;
+                case 'netincome':
+                  // Net Income = Revenue - COGS - OpEx
+                  const baseRev = revenue * versionMultiplier * deptMultiplier;
+                  const cogsValue = Math.round(baseRev * (scenario === 'budget' ? 0.45 * 0.95 : 0.45));
+                  const opexValue = Math.round(baseRev * (scenario === 'budget' ? 0.30 * 0.92 : 0.30));
+                  const revenueValue = scenario === 'budget' ? Math.round(baseRev * 1.07) : baseRev;
+                  value = revenueValue - cogsValue - opexValue;
+                  break;
+                default:
+                  value = 0;
               }
-              break;
-            case 'cogs':
-              // COGS is typically 40-50% of revenue
-              value = Math.round(revenue * 0.45);
-              if (scenario === 'budget') {
-                value = Math.round(value * 0.95); // Budget aims for lower COGS
-              }
-              break;
-            case 'opex':
-              // OpEx is typically 25-35% of revenue
-              value = Math.round(revenue * 0.30);
-              if (scenario === 'budget') {
-                value = Math.round(value * 0.92); // Budget aims for lower OpEx
-              }
-              break;
-            case 'netincome':
-              // Net Income = Revenue - COGS - OpEx
-              const cogsValue = Math.round(revenue * (scenario === 'budget' ? 0.45 * 0.95 : 0.45));
-              const opexValue = Math.round(revenue * (scenario === 'budget' ? 0.30 * 0.92 : 0.30));
-              const revenueValue = scenario === 'budget' ? Math.round(revenue * 1.07) : revenue;
-              value = revenueValue - cogsValue - opexValue;
-              break;
-            default:
-              value = 0;
+
+              const accountLabel = getAccountLabel(account);
+              const entityLabel = getEntityLabel(entity);
+              const periodLabel = getPeriodLabel(period);
+              const scenarioLabel = scenario === 'actual' ? 'Actual' : 'Budget';
+              const versionLabel = getVersionLabel(version);
+              const departmentLabel = getDepartmentLabel(department);
+
+              cells.push({
+                address: {
+                  account,
+                  entity,
+                  time: period,
+                  scenario,
+                  version,
+                  department,
+                },
+                value,
+                formatted: formatCurrency(value),
+                explanation: `This is ${accountLabel} for ${entityLabel} in ${periodLabel} under the ${scenarioLabel} scenario, ${versionLabel}, ${departmentLabel} department.`,
+              });
+            }
           }
-
-          const accountLabel = getAccountLabel(account);
-          const entityLabel = getEntityLabel(entity);
-          const periodLabel = getPeriodLabel(period);
-          const scenarioLabel = scenario === 'actual' ? 'Actual' : 'Budget';
-
-          cells.push({
-            address: {
-              account,
-              entity,
-              time: period,
-              scenario,
-            },
-            value,
-            formatted: formatCurrency(value),
-            explanation: `This is ${accountLabel} for ${entityLabel} in ${periodLabel} under the ${scenarioLabel} scenario.`,
-          });
         }
       }
     }
@@ -216,4 +273,21 @@ function getPeriodLabel(period: string): string {
     q4: 'Q4 2025',
   };
   return labels[period] || period;
+}
+
+function getVersionLabel(version: string): string {
+  const labels: Record<string, string> = {
+    v1: 'Version 1',
+    v2: 'Version 2',
+    v3: 'Final',
+  };
+  return labels[version] || version;
+}
+
+function getDepartmentLabel(department: string): string {
+  const labels: Record<string, string> = {
+    sales: 'Sales',
+    ops: 'Operations',
+  };
+  return labels[department] || department;
 }

@@ -5,6 +5,8 @@ export type DimensionMember = {
   label: string;          // e.g. "Revenue", "Q1 2025", "North America"
   description: string;    // Plain-English tooltip
   color: string;          // Consistent visual coding
+  children?: DimensionMember[];  // Optional hierarchy for drill-down
+  isAggregate?: boolean;         // True if has children
 };
 
 export type Dimension = {
@@ -17,6 +19,8 @@ export type CellAddress = {
   entity: string;
   time: string;
   scenario: string;
+  version: string;        // NEW: version dimension
+  department: string;     // NEW: department dimension
 };
 
 export type CellValue = {
@@ -50,4 +54,27 @@ export function formatCurrency(value: number): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(value);
+}
+
+// Helper to get all leaf members from a hierarchy (recursive)
+export function getLeafMembers(member: DimensionMember): DimensionMember[] {
+  if (!member.children || member.children.length === 0) {
+    return [member];
+  }
+  return member.children.flatMap(getLeafMembers);
+}
+
+// Helper to find a member by ID in a hierarchy (recursive)
+export function findMemberById(
+  members: DimensionMember[],
+  id: string
+): DimensionMember | undefined {
+  for (const member of members) {
+    if (member.id === id) return member;
+    if (member.children) {
+      const found = findMemberById(member.children, id);
+      if (found) return found;
+    }
+  }
+  return undefined;
 }
